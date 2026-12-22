@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FACEPLATE: a study of sound panels</title>
+<meta name="description" content="Four sound panels in 3D, wired in series. Every knob, fader, key and switch changes what you hear.">
+<meta property="og:title" content="FACEPLATE: a study of sound panels">
+<meta property="og:description" content="Four sound panels in 3D, wired in series. Every knob, fader, key and switch changes what you hear.">
+<meta property="og:image" content="https://saulofilho.github.io/faceplate/assets/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header>
+  <h1>FACEPLATE</h1>
+  <nav aria-label="Panels, in signal order" id="steps"></nav>
+  <button id="sound" type="button">Sound on</button>
+</header>
+<main>
+  <section id="stage" aria-label="The panel in 3D">
+    <canvas id="view" role="img" aria-label="A sound panel in 3D. Every control is also in the list further down."></canvas>
+    <div id="title"><h2 id="name"></h2><p id="kind"></p></div>
+    <div id="readout"><p id="r-name"></p><p id="r-value"></p><p id="r-note"></p></div>
+    <div id="tools" role="group" aria-label="View">
+      <button type="button" data-look="angle">Angle</button><button type="button" data-look="front">Front</button>
+      <button type="button" id="apart" aria-pressed="false">Take apart</button>
+      <button type="button" id="labels" aria-pressed="false">Hide labels</button>
+      <button type="button" id="out" aria-label="Zoom out">−</button><button type="button" id="in" aria-label="Zoom in">+</button>
+      <span id="finishes" role="radiogroup" aria-label="Finish"></span>
+    </div>
+    <p id="silent" role="status"></p>
+  </section>
+  <section id="study"><p id="lead"></p><ol id="notes"></ol></section>
+  <details id="plain"><summary>Every control as a plain list</summary><div id="controls"></div></details>
+  <footer><p>Drag a knob up or down, drag a fader, click a key. Hold Shift for fine moves and double-click to reset. Drag the empty space to turn the panel.</p><p>The panels are types, not copies of real products. <a href="https://github.com/saulofilho/faceplate">Source</a></p></footer>
+</main>
+<script type="module" src="js/page.js"></script>
+</body>
+</html>

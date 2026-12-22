@@ -1,0 +1,7 @@
+{
+  "name": "faceplate",
+  "private": true,
+  "type": "module",
+  "description": "A study of sound panels: four of them in 3D, wired in series, every control working.",
+  "scripts": { "test": "node --test test/" }
+}
