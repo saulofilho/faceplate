@@ -22,6 +22,8 @@ Settings stay when you move to the next panel, because the sound has already pas
 A section under the 3D panels that draws the Voice again as a two-dimensional print. It asks the opposite question: how much
 can you take away before a panel stops being readable? It shares `js/state.js` with the panels. The style reference was a
 picture from the user (brush lines, monster hands, tangled cables); the drawings, the lettering and the layout are our own.
+It uses three colours only, chosen by the user: #F0DC82, #464D22 and #40360A. The two dark ones are close in value, so
+the hands differ by light and dark instead of by hue.
 
 ## Rules
 

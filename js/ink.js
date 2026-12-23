@@ -3,7 +3,8 @@ import { get, set, real, reset, onChange } from './state.js';
 import { PARTS, read } from './panels/index.js';
 import { onRiffNote, keyDown, keyUp, running } from './audio.js';
 import { layout, fit, reach, noteName, KNOB_NAMES } from './ink-layout.js';
-const INK = '#17140F', CREAM = '#EADFBC', ORANGE = '#EE6A2C', GREEN = '#37A061', FACE = '"Londrina Solid", Overpass, sans-serif';
+// three colours: buff paper, olive, and a brown dark enough to be the line
+const INK = '#40360A', CREAM = '#F0DC82', OLIVE = '#464D22', FACE = '"Londrina Solid", Overpass, sans-serif';
 const hash = (i, s = 0) => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
 const wave = (x, s) => { const i = Math.floor(x), f = x - i, k = f * f * (3 - 2 * f); return hash(i, s) * (1 - k) + hash(i + 1, s) * k; };
 const mix = (a, b, t) => a + (b - a) * t;
@@ -39,14 +40,14 @@ function word(g, s, x, y, size, color, weight = 900) { g.font = `${weight} ${siz
 const sheet = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 // worn ink: small holes, a few big ones
 function worn() { const c = sheet(700, 700), g = c.getContext('2d'); g.fillStyle = '#000'; for (let i = 0; i < 5200; i++) { const r = hash(i, 3) ** 12 * 2 + 0.35; g.globalAlpha = 0.25 + hash(i, 4) * 0.6; g.beginPath(); g.ellipse(hash(i, 1) * 700, hash(i, 2) * 700, r, r * (0.5 + hash(i, 5)), hash(i, 6) * 3, 0, 7); g.fill(); } return c; }
-function paper() { const c = sheet(420, 420), g = c.getContext('2d'); for (let i = 0; i < 15000; i++) { g.fillStyle = hash(i, 7) < 0.56 ? 'rgba(12,30,42,.085)' : 'rgba(255,255,255,.075)'; g.fillRect(hash(i, 8) * 420, hash(i, 9) * 420, 1 + hash(i, 10) * 1.6, 1 + hash(i, 11) * 1.6); } for (let i = 0; i < 70; i++) { g.fillStyle = 'rgba(15,35,50,.09)'; g.beginPath(); g.arc(hash(i, 12) * 420, hash(i, 13) * 420, 1 + hash(i, 14) * 3.4, 0, 7); g.fill(); } return c; }
+function paper() { const c = sheet(420, 420), g = c.getContext('2d'); for (let i = 0; i < 15000; i++) { g.fillStyle = hash(i, 7) < 0.56 ? 'rgba(64,54,10,.075)' : 'rgba(255,250,215,.16)'; g.fillRect(hash(i, 8) * 420, hash(i, 9) * 420, 1 + hash(i, 10) * 1.6, 1 + hash(i, 11) * 1.6); } for (let i = 0; i < 70; i++) { g.fillStyle = 'rgba(64,54,10,.09)'; g.beginPath(); g.arc(hash(i, 12) * 420, hash(i, 13) * 420, 1 + hash(i, 14) * 3.4, 0, 7); g.fill(); } return c; }
 
 // everything that never moves: the case, the key bed, the plates
 function drawCase(g, L, holes) {
   const k = 10, x = L.x, y = L.y, w = L.w;
   flat(g, [[x, y], [x + w, y - 3], [x + w + (L.narrow ? 14 : 24), L.bottom + 20], [x - (L.narrow ? 14 : 20), L.bottom + 24]], INK, { straight: true, seed: 11 });
   flat(g, rect(x + 13, L.keysY, w - 26, L.keysH), CREAM, { straight: true, seed: 12 });
-  brush(g, [[x + 6, L.keysY - 13], [x + w - 6, L.keysY - 14]], 3.4, { color: GREEN, straight: true, seed: 2 }); brush(g, [[x + 6, L.keysY - 6], [x + w - 6, L.keysY - 7]], 3.4, { color: ORANGE, straight: true, seed: 3 });
+  brush(g, [[x + 6, L.keysY - 13], [x + w - 6, L.keysY - 14]], 4, { color: CREAM, straight: true, seed: 2 }); brush(g, [[x + 6, L.keysY - 6], [x + w - 6, L.keysY - 7]], 1.8, { color: CREAM, straight: true, seed: 3 });
   const P = L.plate; flat(g, rect(P.x, P.y, P.w, P.h), CREAM, { straight: true, seed: 14 });
   L.knobs.forEach((q, i) => word(g, KNOB_NAMES[i], q.x, q.y + 45, 21, INK, 400));
   for (const f of L.faders) { for (let i = 0; i <= 10; i++) { const yy = mix(f.y0, f.y1, i / 10); brush(g, [[f.x - 19, yy], [f.x + 19, yy + 0.5]], i % 5 ? 1.8 : 3.4, { color: CREAM, straight: true, seed: i + f.x }); } brush(g, [[f.x, f.y0 - 8], [f.x, f.y1 + 8]], 9, { straight: true, seed: 7 }); }
@@ -57,20 +58,24 @@ function drawCase(g, L, holes) {
 }
 function drawKeys(g, L, down) {
   const white = L.keys.filter(q => !q.black);
-  for (const q of white) if (down.has(q.note)) flat(g, rect(q.x + 5, q.y + 6, q.w - 4, q.h - 4), down.get(q.note), { straight: true, seed: q.note });
+  // a key under the dark hand fills up; under the light one it is hatched
+  for (const q of white) if (down.has(q.note)) {
+    if (down.get(q.note) === OLIVE) flat(g, rect(q.x + 5, q.y + 6, q.w - 4, q.h - 4), OLIVE, { straight: true, seed: q.note });
+    else for (let y = q.y + 12; y < q.y + q.h - 14; y += 13) brush(g, [[q.x + 7, y + 12], [q.x + q.w - 5, y - 2]], 5, { color: OLIVE, straight: true, seed: y, thin: 0.7 });
+  }
   white.forEach((q, i) => { if (i) brush(g, [[q.x, q.y], [q.x + (hash(i, 4) - 0.5) * 3, q.y + q.h]], 3.6, { straight: true, seed: q.note, thin: 0.8 }); });
-  for (const q of L.keys) if (q.black) { const d = down.get(q.note); flat(g, rect(q.x, q.y - 2, q.w + (hash(q.note, 2) - 0.5) * 5, q.h + (hash(q.note, 3) - 0.5) * 12), INK, { straight: true, seed: q.note }); if (d) flat(g, rect(q.x + 9, q.y + 10, q.w - 14, q.h - 26), d, { straight: true, seed: q.note + 1 }); }
+  for (const q of L.keys) if (q.black) { const d = down.get(q.note); flat(g, rect(q.x, q.y - 2, q.w + (hash(q.note, 2) - 0.5) * 5, q.h + (hash(q.note, 3) - 0.5) * 12), INK, { straight: true, seed: q.note }); if (d) flat(g, rect(q.x + 9, q.y + 10, q.w - 14, q.h - 26), CREAM, { straight: true, seed: q.note + 1 }); }
 }
 // ink dragged down from the panel onto the keys, as if the roller was dry
 function drawSmear(g, L) { for (let i = 0; i < 190; i++) { const x = L.x + 16 + hash(i, 31) * (L.w - 34), h = 6 + hash(i, 32) ** 3 * 66; g.globalAlpha = 0.35 + hash(i, 33) * 0.6; g.fillStyle = INK; g.fillRect(x, L.keysY - 3, 0.8 + hash(i, 34) * 2.6, h); } g.globalAlpha = 1; }
 function drawControls(g, L, hot, blink) {
   L.knobs.forEach((q, i) => {
-    const a = (-135 + 270 * get(q.id)) * Math.PI / 180, s = Math.sin(a), c = -Math.cos(a), col = (i + Math.floor(i / 4)) % 2 ? GREEN : ORANGE;
+    const a = (-135 + 270 * get(q.id)) * Math.PI / 180, s = Math.sin(a), c = -Math.cos(a), col = (i + Math.floor(i / 4)) % 2 ? OLIVE : CREAM;
     flat(g, ring(q.x + 3, q.y + 2, q.r - 1, 9, i), col, { seed: i }); brush(g, ring(q.x, q.y, q.r, 9, i + 4), hot === q.id ? 7 : 4.4, { closed: true, seed: i + 20 });
-    brush(g, [[q.x - s * 3, q.y - c * 3], [q.x + s * q.r * 0.86, q.y + c * q.r * 0.86]], 7.5, { straight: true, seed: i + 40, thin: 0.6 });
+    brush(g, [[q.x - s * 3, q.y - c * 3], [q.x + s * q.r * 0.86, q.y + c * q.r * 0.86]], 7.5, { color: col === OLIVE ? CREAM : INK, straight: true, seed: i + 40, thin: 0.6 });
   });
-  for (const f of L.faders) { const y = mix(f.y1, f.y0, get(f.id)); flat(g, rect(f.x - 20, y - 11, 41, 24), f === L.faders[0] ? GREEN : ORANGE, { straight: true, seed: 5 }); brush(g, [...rect(f.x - 20, y - 12, 40, 23), [f.x - 20, y - 12]], hot === f.id ? 6 : 3.6, { straight: true, seed: 6, thin: 1 }); brush(g, [[f.x - 15, y], [f.x + 15, y]], 3, { straight: true }); }
-  L.riffs.forEach(q => { const on = get('voice.riff') === q.i; flat(g, ring(q.x, q.y, q.r, 9, q.i + 60), on ? ORANGE : CREAM, { seed: q.i }); word(g, String(q.i + 1), q.x, q.y + 1, 34, INK); if (on && blink) for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + boil; brush(g, [[q.x + Math.cos(a) * (q.r + 4), q.y + Math.sin(a) * (q.r + 4)], [q.x + Math.cos(a) * (q.r + 11), q.y + Math.sin(a) * (q.r + 11)]], 3, { color: ORANGE, straight: true, seed: i, thin: 0.7 }); } });
+  for (const f of L.faders) { const y = mix(f.y1, f.y0, get(f.id)); const a = f === L.faders[0]; flat(g, rect(f.x - 20, y - 11, 41, 24), a ? OLIVE : CREAM, { straight: true, seed: 5 }); brush(g, [...rect(f.x - 20, y - 12, 40, 23), [f.x - 20, y - 12]], hot === f.id ? 6 : 3.6, { color: a ? CREAM : INK, straight: true, seed: 6, thin: 1 }); brush(g, [[f.x - 15, y], [f.x + 15, y]], 3, { color: a ? CREAM : INK, straight: true }); }
+  L.riffs.forEach(q => { const on = get('voice.riff') === q.i; flat(g, ring(q.x, q.y, q.r, 9, q.i + 60), on ? OLIVE : CREAM, { seed: q.i }); if (on) brush(g, ring(q.x, q.y, q.r, 9, q.i + 60), 4, { color: CREAM, closed: true, seed: q.i }); word(g, String(q.i + 1), q.x, q.y + 1, 34, on ? CREAM : INK); if (on && blink) for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + boil; brush(g, [[q.x + Math.cos(a) * (q.r + 4), q.y + Math.sin(a) * (q.r + 4)], [q.x + Math.cos(a) * (q.r + 11), q.y + Math.sin(a) * (q.r + 11)]], 3, { color: CREAM, straight: true, seed: i, thin: 0.7 }); } });
 }
 // cables: each starts at a plug, loops around a few times and leaves the page
 function makeCables(L) {
@@ -81,7 +86,7 @@ function makeCables(L) {
     const cx = side ? 270 : L.W * (0.2 + 0.2 * i), cy = side ? 775 : 118, turns = side ? 9 + i % 3 * 4 : 8, way = i % 2 ? 1 : -1; let a = side ? -0.5 : 1;
     for (let j = 0; j < turns; j++) { a += way * (0.72 + hash(i * 9 + j, 71) * 0.4); const r = 0.3 + wave(j * 0.6, 72 + i) * 0.72, slide = side ? (j / turns - 0.5) * 260 * way : 0; pts.push([cx + slide + (hash(i, 73) - 0.5) * (side ? 150 : 60) + Math.cos(a) * r * (side ? 190 : 190), cy + (hash(i, 74) - 0.5) * (side ? 50 : 30) + Math.sin(a) * r * (side ? 180 : 78)]); }
     pts.push(side ? (i % 2 ? [-30, 640 + i * 50] : [70 + i * 74, L.H + 30]) : (i % 2 ? [L.W + 30, 30 + i * 40] : [-30, 60 + i * 50]));
-    out.push({ p, dir, pts, color: [CREAM, GREEN, ORANGE, ORANGE, GREEN, CREAM][i], w: 8 + hash(i, 75) * 4 });
+    out.push({ p, dir, pts, color: i % 2 ? INK : OLIVE, w: 8 + hash(i, 75) * 4 });
   }
   return out;
 }
@@ -89,10 +94,11 @@ function drawCables(g, cables, shake) {
   cables.forEach((c, i) => {
     const pts = c.pts.map(([x, y], j) => j < 2 ? [x, y] : [x + Math.sin(boil * 2.1 + i + j) * shake * 7, y + Math.cos(boil * 1.7 + i * 2 + j) * shake * 7]); brush(g, pts, c.w, { seed: 80 + i, thin: 0.9 });
     const [dx, dy] = c.dir, at = t => [c.p[0] + dx * t, c.p[1] + dy * t], bar = (a, b, w, col) => brush(g, [at(a), at(b)], w, { color: col, straight: true, seed: 90 + i, thin: 1 });
-    bar(-2, 14, 17, c.color); bar(14, 48, 23, INK); bar(22, 26, 24, c.color); bar(32, 36, 24, c.color);
+    bar(-2, 14, 17, c.color); bar(14, 48, 23, INK); bar(22, 26, 24, CREAM); bar(32, 36, 24, CREAM);
   });
 }
 
+const stroke = brush;
 // ---- hands ----
 const SPREAD = [-118, -58, 0, 57, 108];
 function makeHand(L, x, color, fur) { return { x, to: x, home: x, color, fur, press: -1, key: null, tips: SPREAD.map(o => [x + o, L.bottom - 20]), kick: 0 }; }
@@ -105,6 +111,7 @@ function moveHand(h, L, step) {
   });
 }
 function drawHand(g, h, L) {
+  const dark = h.color === OLIVE, brush = (g, p, w, o) => stroke(g, p, w, { color: dark ? CREAM : INK, ...o });        // the dark hand is drawn like a woodcut, in light line
   const P = L.palm, F = h.tips.map((t, i) => {
     const b = [h.x + SPREAD[i] * 0.6, P - 36 + [58, 8, -8, 0, 26][i]], d = Math.hypot(t[0] - b[0], t[1] - b[1]) || 1, u = [(t[0] - b[0]) / d, (t[1] - b[1]) / d], n = [-u[1], u[0]], bend = [26, 12, 3, -8, -20][i], W = h.fur ? [27, 29, 23, 25, 16] : [20, 24, 15, 19, 9];
     const at = (s, off) => { const k = Math.sin(s * Math.PI) * bend; return [b[0] + u[0] * d * s - n[0] * k + n[0] * off, b[1] + u[1] * d * s - n[1] * k + n[1] * off]; }, S = [0, 0.27, 0.5, 0.68, 0.84];
@@ -120,7 +127,7 @@ function drawHand(g, h, L) {
   F.forEach((f, i) => {
     const s = 110 + i * 10, w = f.W[4]; brush(g, f.left, 5.6, { seed: s }); brush(g, f.right, 5.6, { seed: s + 1 });
     const c0 = f.at(0.82, -w), c1 = f.at(0.82, w), hook = i < 2 ? 1 : -1, m0 = f.at(0.94, -w * 0.8 + hook * 4), m1 = f.at(0.93, w * 0.72 + hook * 4);
-    flat(g, [c0, m0, f.t, m1, c1], CREAM, { seed: s }); brush(g, [c0, m0, f.t], 4.6, { seed: s + 2 }); brush(g, [f.t, m1, c1], 4.6, { seed: s + 3 }); brush(g, [f.at(0.82, -w * 1.1), f.at(0.79, 0), f.at(0.82, w * 1.1)], 3.8, { seed: s + 4 });
+    flat(g, [c0, m0, f.t, m1, c1], dark ? INK : OLIVE, { seed: s }); brush(g, [c0, m0, f.t], 4.6, { seed: s + 2 }); brush(g, [f.t, m1, c1], 4.6, { seed: s + 3 }); brush(g, [f.at(0.82, -w * 1.1), f.at(0.79, 0), f.at(0.82, w * 1.1)], 3.8, { seed: s + 4 });
     for (const q of h.fur ? [0.5] : [0.24, 0.5, 0.54]) brush(g, [f.at(q, -f.W[2] * 0.55), f.at(q - 0.03, 0), f.at(q, f.W[2] * 0.5)], 3, { seed: s + q * 50 });
     if (!h.fur) for (let j = 0; j < 3; j++) brush(g, [f.at(0.62 + j * 0.05, -3 + j * 2), f.at(0.65 + j * 0.05, 6 - j)], 2.4, { straight: true, seed: s + j });
     if (i) brush(g, [[mix(f.b[0], h.x, 0.1), f.b[1] + 34], [mix(f.b[0], h.x, 0.35), P + 62], [mix(f.b[0], h.x, 0.5), P + 88]], 3, { seed: s + 6 });
@@ -137,11 +144,11 @@ export function createInk(root, wake) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, small = matchMedia('(max-width: 820px)'), box = root.querySelector('#print'), canvas = box.querySelector('canvas'), hits = box.querySelector('#hits'), tip = box.querySelector('#ink-tip'), g = canvas.getContext('2d'), holes = worn(), tile = paper();
   root.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="4"/></filter></svg>');
   root.style.backgroundImage = `url(${tile.toDataURL()})`; root.style.backgroundSize = '420px';
-  let L, still, cables, green, orange, k = 1, seen = false, hot = null, mine = null, shake = 0, dirty = true, tipTimer = 0; const down = new Map(), keyEls = new Map(), sliders = new Map();
+  let L, still, cables, riffer, player, k = 1, seen = false, hot = null, mine = null, shake = 0, dirty = true, tipTimer = 0; const down = new Map(), keyEls = new Map(), sliders = new Map();
 
   function build() {
     L = layout(small.matches); cables = makeCables(L); const mid = L.x + L.w / 2;
-    green = makeHand(L, L.narrow ? L.x + 150 : mid - 235, GREEN, false); orange = makeHand(L, L.narrow ? L.x + L.w - 130 : mid + 235, ORANGE, true); mine = null; down.clear();
+    riffer = makeHand(L, L.narrow ? L.x + 150 : mid - 235, OLIVE, false); player = makeHand(L, L.narrow ? L.x + L.w - 130 : mid + 235, CREAM, true); mine = null; down.clear();
     size(); overlay(); dirty = true;
   }
   function size() {
@@ -173,9 +180,9 @@ export function createInk(root, wake) {
   }
   const keyOf = n => L.keys.find(q => q.note === n);
   function send(h, note) { const q = keyOf(note), x = q.x + q.w / 2; h.press = reach(h.x, x, SPREAD.slice(1)) + 1; h.key = q; h.to = x - SPREAD[h.press]; down.set(note, h.color); shake = 1; dirty = true; }
-  function rest(h) { if (h.key && !(h === green && mine === h.key.note)) down.delete(h.key.note); h.key = null; dirty = true; }
-  async function press(note) { if (mine === note) return; if (mine !== null) rest(orange); mine = note; rest(green); send(orange, note); await wake(); if (mine === note) keyDown(note); }
-  function lift() { if (mine === null) return; mine = null; rest(orange); keyUp(); }
+  function rest(h) { if (h.key && !(h === riffer && mine === h.key.note)) down.delete(h.key.note); h.key = null; dirty = true; }
+  async function press(note) { if (mine === note) return; if (mine !== null) rest(player); mine = note; rest(riffer); send(player, note); await wake(); if (mine === note) keyDown(note); }
+  function lift() { if (mine === null) return; mine = null; rest(player); keyUp(); }
   // your finger may slide from key to key
   let finger = false; const under = e => +document.elementFromPoint(e.clientX, e.clientY)?.dataset?.note || 0;
   hits.addEventListener('pointerdown', e => { const n = under(e); if (!n || e.button) return; if (e.target.hasPointerCapture?.(e.pointerId)) e.target.releasePointerCapture(e.pointerId); finger = true; press(n); });
@@ -184,14 +191,14 @@ export function createInk(root, wake) {
   const typed = c => { let i = 0; for (const q of L.keys.slice().sort((a, b) => a.note - b.note)) { const ch = MAP[i++]; if (ch === c) return q.note; } return 0; }, MAP = ['a', 'w', 's', 'd', 'r', 'f', 't', 'g', 'h', 'u', 'j', 'i', 'k', 'o', 'l'];
   let letter = ''; addEventListener('keydown', e => { if (!seen || e.repeat || e.metaKey || e.ctrlKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; const c = e.key.toLowerCase(), n = MAP.includes(c) && typed(c); if (n) { letter = c; press(n); } });
   addEventListener('keyup', e => { if (e.key.toLowerCase() === letter) { letter = ''; lift(); } }); addEventListener('blur', () => { finger = false; lift(); });
-  let off = 0; onRiffNote((note, wait) => { if (!seen) return; setTimeout(() => { if (mine !== null || !running()) return; rest(green); send(green, fit(note, L)); clearTimeout(off); off = setTimeout(() => rest(green), Math.max(150, Math.min(420, real('voice.decay') * 500))); }, wait * 1000); });
+  let off = 0; onRiffNote((note, wait) => { if (!seen) return; setTimeout(() => { if (mine !== null || !running()) return; rest(riffer); send(riffer, fit(note, L)); clearTimeout(off); off = setTimeout(() => rest(riffer), Math.max(150, Math.min(420, real('voice.decay') * 500))); }, wait * 1000); });
   onChange(id => { if (id.startsWith('voice.')) { sliders.forEach(f => f()); dirty = true; } });
 
   let last = 0, phase = 0;
   function draw() {
     g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, L.W, L.H); drawCables(g, cables, shake);
     g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(still, 0, 0); g.setTransform(k, 0, 0, k, 0, 0);
-    drawKeys(g, L, down); drawSmear(g, L); drawControls(g, L, hot, running() && phase < 0.5); drawHand(g, green, L); drawHand(g, orange, L);
+    drawKeys(g, L, down); drawSmear(g, L); drawControls(g, L, hot, running() && phase < 0.5); drawHand(g, riffer, L); drawHand(g, player, L);
     g.globalCompositeOperation = 'source-atop'; g.fillStyle = g.createPattern(tile, 'repeat'); g.fillRect(0, 0, L.W, L.H); g.globalCompositeOperation = 'source-over';
   }
   // a hand with nothing to do steps aside for the one that plays
@@ -200,8 +207,8 @@ export function createInk(root, wake) {
   let count = 0;
   function frame(now) {
     requestAnimationFrame(frame); if (!seen || now - last < 80) return; const dt = Math.min(0.3, (now - last) / 1000); last = now; phase = (phase + dt * real('voice.rate')) % 1;
-    dodge(orange, green); dodge(green, orange);
-    const moving = [green, orange].some(h => Math.abs(h.x - (h.key ? h.to : h.home)) > 0.8 || h.moved !== h.key); [green, orange].forEach(h => { h.moved = h.key; moveHand(h, L, 0.6); });
+    dodge(player, riffer); dodge(riffer, player);
+    const moving = [riffer, player].some(h => Math.abs(h.x - (h.key ? h.to : h.home)) > 0.8 || h.moved !== h.key); [riffer, player].forEach(h => { h.moved = h.key; moveHand(h, L, 0.6); });
     if (calm) { shake = 0; if (moving || dirty || running()) { dirty = false; draw(); } return; }
     if (++count % 3 === 0) boil = (boil + 1) % 4; shake *= 0.8; if (shake < 0.05) shake = 0; dirty = false; draw();
   }

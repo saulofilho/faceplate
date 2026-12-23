@@ -17,10 +17,10 @@ The sound made on the Voice goes through the other three, so a setting on one pa
 
 ## The ink print
 
-![A keyboard printed in ink, with a green hand on the keys](assets/ink.jpg)
+![A keyboard printed in ink, with a dark hand on the keys](assets/ink.jpg)
 
 **Played by hand** is the same Voice without light, shadow or depth: a rough brush line, flat colour that misses the line
-a little, blue paper. The green hand plays the riff. The orange one is yours: click the keys, slide across them, or type
+a little, three colours in all. The dark hand plays the riff. The light one is yours: click the keys, slide across them, or type
 A to L. The knobs are the ones on the 3D panel, so moving one moves the other. All of it is drawn by code.
 
 ## What you can do

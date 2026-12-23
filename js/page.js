@@ -50,7 +50,7 @@ $('steps').append(...PANELS.map(p => el('button', { type: 'button', textContent:
 async function sound(want) {
   if (want) await start(); else await stop();
   $('sound').classList.toggle('on', running()); $('sound').textContent = running() ? 'Sound off' : 'Sound on';
-  $('ink-sound').textContent = running() ? 'Stop the green hand' : 'Start the green hand'; whySilent();
+  $('ink-sound').textContent = running() ? 'Stop the dark hand' : 'Start the dark hand'; whySilent();
 }
 $('sound').onclick = $('ink-sound').onclick = () => sound(!running());
 document.querySelectorAll('[data-look]').forEach(b => { b.onclick = () => stage?.look(b.dataset.look); });
