@@ -2,7 +2,7 @@
 
 A study of sound panels. Four of them, built in 3D and wired in series, with every knob, fader, key and switch working.
 
-**Page:** https://saulofilho.github.io/faceplate/ (after GitHub Pages is turned on)
+**Page:** https://saulofilho.github.io/faceplate/
 
 ![The console panel](assets/share.png)
 
@@ -14,6 +14,14 @@ A study of sound panels. Four of them, built in 3D and wired in series, with eve
 | Listen | Receiver, a living-room hi-fi | Few controls, weight, light |
 
 The sound made on the Voice goes through the other three, so a setting on one panel is still heard on the next.
+
+## The ink print
+
+![A keyboard printed in ink, with a green hand on the keys](assets/ink.jpg)
+
+**Played by hand** is the same Voice without light, shadow or depth: a rough brush line, flat colour that misses the line
+a little, blue paper. The green hand plays the riff. The orange one is yours: click the keys, slide across them, or type
+A to L. The knobs are the ones on the 3D panel, so moving one moves the other. All of it is drawn by code.
 
 ## What you can do
 
@@ -46,10 +54,11 @@ npm test
 | `js/kit.js`, `js/face.js` | The kit of parts in 3D, and the printing on the plate |
 | `js/stage.js` | Camera, light and dragging |
 | `js/audio.js` | The sound, with the Web Audio API |
+| `js/ink.js`, `js/ink-layout.js` | The ink print: the brush, the hands, the cables, and where everything sits |
 | `js/chain.js` | Finds what keeps the page silent |
 
 To add a panel, write a description and list it in `js/panels/index.js`. The tests check that its parts fit on the plate,
 do not overlap, and have a name and a note.
 
-[Three.js](https://threejs.org) (MIT) and the [Overpass](https://overpassfont.org) typeface (OFL) load from a CDN. The panels
+[Three.js](https://threejs.org) (MIT) and the typefaces [Overpass](https://overpassfont.org), Londrina Solid and Jost (OFL) load from a CDN. The panels
 are types, not copies of real products. The next steps are in [PLAN.md](PLAN.md).

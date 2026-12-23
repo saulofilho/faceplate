@@ -12,9 +12,12 @@ function tell(p) {
   $('r-note').textContent = p ? p.note : 'Point at any part to see why it looks the way it does.';
 }
 function whySilent() {
-  const s = silentBecause(get, running()), box = $('silent'); box.replaceChildren();
-  if (!s || !running()) return; box.append(s.text);
-  if (s.panel !== now.id) box.append(' ', el('button', { type: 'button', textContent: 'Go there', onclick: () => go(PANELS.find(p => p.id === s.panel)) }));
+  const s = silentBecause(get, running());
+  for (const box of [$('silent'), $('ink-silent')]) {
+    box.replaceChildren(); if (!s || !running()) continue; box.append(s.text);
+    const far = box.id === 'ink-silent';
+    if (far || s.panel !== now.id) box.append(' ', el('button', { type: 'button', textContent: 'Go there', onclick: () => { go(PANELS.find(p => p.id === s.panel)); if (far) $('stage').scrollIntoView({ block: 'center' }); } }));
+  }
 }
 function paint(keep) { document.documentElement.style.setProperty('--room', now.room); stage?.show(now, finish[now.id], labels, keep); }
 function go(p) {
@@ -44,7 +47,12 @@ function swatches() {
 function toggleApart() { apart = !apart; $('apart').setAttribute('aria-pressed', apart); stage?.apart(apart); }
 
 $('steps').append(...PANELS.map(p => el('button', { type: 'button', textContent: p.step, onclick: () => go(p) })));
-$('sound').onclick = async () => { if (running()) await stop(); else await start(); $('sound').classList.toggle('on', running()); $('sound').textContent = running() ? 'Sound off' : 'Sound on'; whySilent(); };
+async function sound(want) {
+  if (want) await start(); else await stop();
+  $('sound').classList.toggle('on', running()); $('sound').textContent = running() ? 'Sound off' : 'Sound on';
+  $('ink-sound').textContent = running() ? 'Stop the green hand' : 'Start the green hand'; whySilent();
+}
+$('sound').onclick = $('ink-sound').onclick = () => sound(!running());
 document.querySelectorAll('[data-look]').forEach(b => { b.onclick = () => stage?.look(b.dataset.look); });
 $('apart').onclick = toggleApart;
 $('labels').onclick = () => { labels = !labels; $('labels').setAttribute('aria-pressed', !labels); paint(true); };
@@ -54,6 +62,7 @@ addEventListener('hashchange', () => { const p = PANELS.find(x => `#${x.id}` ===
 if (matchMedia('(max-width: 820px)').matches) $('plain').open = true;
 
 go(now);
+import('./ink.js').then(m => { window.INKPRINT = m.createInk($('ink'), () => running() || sound(true)); }).catch(e => console.error(e));
 try {
   await Promise.race([Promise.all([700, 800].map(w => document.fonts.load(`${w} 20px Overpass`))), new Promise(r => setTimeout(r, 2500))]);
   const { createStage } = await import('./stage.js');

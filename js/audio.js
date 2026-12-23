@@ -2,7 +2,8 @@
 import { get, real, onChange } from './state.js';
 import { BANDS } from './panels/equalizer.js';
 import { STATIONS } from './panels/receiver.js';
-let C = null, N = null, on = false, timer = 0, next = 0, step = 0;
+let C = null, N = null, on = false, timer = 0, next = 0, step = 0, held = 0, quiet = 0;
+const players = new Set();
 const midi = n => 440 * Math.pow(2, (n - 69) / 12);
 const WAVES = ['sawtooth', 'square', 'triangle'];
 const _ = null;
@@ -100,6 +101,17 @@ function pitch(note, t) {
   const f = midi(note + 12 * (get('voice.octave') - 1)), g = Math.max(0.001, real('voice.glide') / 4);
   N.o1.frequency.setTargetAtTime(f, t, g); N.o2.frequency.setTargetAtTime(f, t, g);
 }
+// A key under your own finger. The riff waits until you have been away for a moment.
+export const onRiffNote = f => { players.add(f); };
+export function keyDown(note) {
+  if (!on) return; held = note; const t = C.currentTime, e = N.env.offset;
+  for (const p of [e, N.o1.frequency, N.o2.frequency]) p.cancelScheduledValues(t);
+  pitch(note, t); e.setTargetAtTime(1, t, real('voice.attack') / 3);
+}
+export function keyUp() {
+  if (!held) return; held = 0; if (!C) return; const t = C.currentTime; quiet = t + 1.1;
+  if (!get('voice.hold')) { N.env.offset.cancelScheduledValues(t); N.env.offset.setTargetAtTime(0, t, real('voice.decay') / 3); }
+}
 function blip(out, type, f, t, len, vol, f2) {
   const o = C.createOscillator(), g = gain(0); o.type = type; o.frequency.setValueAtTime(f, t);
   if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + len * 0.5);
@@ -112,7 +124,8 @@ function hit(out, f, t, len, vol, type = 'highpass') {
 }
 function schedule(i, t) {
   const s = i % 16, bar = Math.floor(i / 16) % 4, note = RIFFS[get('voice.riff')][s];
-  if (note && !get('voice.hold')) {
+  if (note && !get('voice.hold') && !held && t > quiet) {
+    players.forEach(f => f(note, Math.max(0, t - C.currentTime)));
     const e = N.env.offset, a = real('voice.attack'), d = real('voice.decay');
     pitch(note, t); e.setTargetAtTime(1, t, a / 3); e.setTargetAtTime(0, t + a * 1.2, d / 3);
   }

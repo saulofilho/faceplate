@@ -71,9 +71,9 @@ export function createStage(canvas, onPoint) {
   // on a touch screen a finger on a control moves it, and anywhere else it scrolls the page
   canvas.addEventListener('touchstart', e => { const t = e.touches[0]; if (zoom > 1 || (t && isControl(pick(t) || {}))) e.preventDefault(); }, { passive: false });
 
-  let last = 0;
+  let last = 0, seen = true; new IntersectionObserver(e => { seen = e[0].isIntersecting; dirty = true; }).observe(canvas);
   function frame(now) {
-    requestAnimationFrame(frame); const dt = Math.min(0.1, (now - last) / 1000); last = now; if (!P || !canvas.clientWidth) return;
+    requestAnimationFrame(frame); const dt = Math.min(0.1, (now - last) / 1000); last = now; if (!P || !seen || !canvas.clientWidth) return;
     const ease = calm ? 1 : 1 - Math.exp(-dt * 7);
     for (const k of ['az', 'el']) if (Math.abs(goal[k] - view[k]) > 1e-4) { view[k] += (goal[k] - view[k]) * ease; dirty = true; }
     if (Math.abs(apartTo - apart) > 1e-4) { apart += (apartTo - apart) * ease; if (Math.abs(apartTo - apart) < 1e-3) apart = apartTo; P.explode(apart); measure(); dirty = true; }
