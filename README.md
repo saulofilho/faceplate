@@ -33,6 +33,10 @@ A to L. The knobs are the ones on the 3D panel, so moving one moves the other. A
 - When something keeps the page silent, it says what, and takes you there.
 - Every control is also in a plain list, for the keyboard, for small screens and for browsers without WebGL.
 
+## Install it
+
+FACEPLATE is an app: install it from the browser menu ("Install", or "Add to Home Screen" on a phone) and it opens in its own window, also without internet. `sw.js` lists the files it keeps; it is generated, and needs a rebuild when a file is added, renamed or removed.
+
 ## Run it
 
 No build step. Serve the folder and open it:
